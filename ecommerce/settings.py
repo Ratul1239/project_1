@@ -19,12 +19,24 @@ SECRET_KEY = os.environ.get(
     'django-insecure-5=gt^jzx_6y71lsa+j7k#ka#d$-jm29c-$m51x1oimj5j+9qge'
 )
 
-DEBUG = os.environ.get('RENDER') is None
+# লোকাল পিসিতে DEBUG=True রাখতে চাইলে লোকাল এনভায়রনমেন্টে DEBUG=True সেট করুন;
+# Vercel ও Render-এ ডিফল্টভাবে DEBUG=False থাকবে।
+DEBUG = os.environ.get('DEBUG', 'False').lower() == 'true'
 
 ALLOWED_HOSTS = [
+    'project-1-witp.vercel.app',
     'project-1-dyup.onrender.com',
+    '.vercel.app',
+    '.onrender.com',
     '127.0.0.1',
     'localhost',
+]
+
+CSRF_TRUSTED_ORIGINS = [
+    'https://project-1-witp.vercel.app',
+    'https://project-1-dyup.onrender.com',
+    'https://*.vercel.app',
+    'https://*.onrender.com',
 ]
 
 
@@ -42,11 +54,12 @@ INSTALLED_APPS = [
     'carts',
     'orders',
 
-    'debug_toolbar',
-
     'cloudinary',
     'cloudinary_storage',
 ]
+
+if DEBUG:
+    INSTALLED_APPS.append('debug_toolbar')
 
 
 MIDDLEWARE = [
@@ -102,8 +115,10 @@ database_url = os.environ.get('DATABASE_URL')
 if database_url:
     DATABASES['default'] = dj_database_url.parse(
         database_url,
-        conn_max_age=600,
+        conn_max_age=0,
     )
+    # Supabase Transaction Pooler (port 6543)-এর জন্য জরুরি
+    DATABASES['default']['DISABLE_SERVER_SIDE_CURSORS'] = True
 
 
 # Password validation
@@ -137,7 +152,7 @@ USE_TZ = True
 
 # Static Files
 
-STATIC_URL = 'static/'
+STATIC_URL = '/static/'
 
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
@@ -152,17 +167,17 @@ MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
 
-# Cloudinary Config
+# Cloudinary Config (পরবর্তীতে নিরাপত্তার জন্য এগুলো Environment Variables-এ সরিয়ে নেবেন)
 CLOUDINARY_STORAGE = {
-    'CLOUD_NAME': 'zw0n56ek',
-    'API_KEY': '496482762672349',
-    'API_SECRET': '7kLNLwENzFew0gFedReemGOwj9g',
+    'CLOUD_NAME': os.environ.get('CLOUDINARY_CLOUD_NAME', 'zw0n56ek'),
+    'API_KEY': os.environ.get('CLOUDINARY_API_KEY', '496482762672349'),
+    'API_SECRET': os.environ.get('CLOUDINARY_API_SECRET', '7kLNLwENzFew0gFedReemGOwj9g'),
 }
 
 cloudinary.config(
-    cloud_name='zw0n56ek',
-    api_key='496482762672349',
-    api_secret='7kLNLwENzFew0gFedReemGOwj9g',
+    cloud_name=CLOUDINARY_STORAGE['CLOUD_NAME'],
+    api_key=CLOUDINARY_STORAGE['API_KEY'],
+    api_secret=CLOUDINARY_STORAGE['API_SECRET'],
 )
 
 
@@ -171,7 +186,7 @@ STORAGES = {
         "BACKEND": "cloudinary_storage.storage.MediaCloudinaryStorage",
     },
     "staticfiles": {
-        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+        "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
     },
 }
 
